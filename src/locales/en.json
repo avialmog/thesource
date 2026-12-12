@@ -14,7 +14,14 @@
     "resultCount": "{{count}} lessons",
     "minutes": "{{count}} min",
     "tasks": "{{count}} exercises",
-    "lessonNumber": "Lesson {{number}}"
+    "lessonNumber": "Lesson {{number}}",
+    "carryOn": "Carry on where you left off: {{title}}",
+    "courseProgress": "You have finished {{done}} of {{total}} lessons.",
+    "reset": "Reset progress",
+    "resetConfirm": "Erase everything?",
+    "resetCancel": "No, keep it",
+    "lessonDone": "done",
+    "lessonPartial": "{{passed}} of {{total}} exercises"
   },
   "lesson": {
     "previous": "Previous",
@@ -65,7 +72,8 @@
       "never": "An exhaustiveness check is needed: assign to `never` in the default branch",
       "frames": "must use `requestAnimationFrame` — that is the subject of the exercise, not printing four numbers",
       "write": "must write the total with `files.write` and read it back from there"
-    }
+    },
+    "solvedEarlier": "You solved this one before. Your code is here; press Check to verify it again."
   },
   "lessons": {
     "why-types": {

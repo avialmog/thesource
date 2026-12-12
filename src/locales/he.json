@@ -14,7 +14,14 @@
     "resultCount": "{{count}} שיעורים",
     "minutes": "{{count}} דק׳",
     "tasks": "{{count}} תרגילים",
-    "lessonNumber": "שיעור {{number}}"
+    "lessonNumber": "שיעור {{number}}",
+    "carryOn": "המשך מאיפה שעצרת: {{title}}",
+    "courseProgress": "סיימת {{done}} מתוך {{total}} שיעורים.",
+    "reset": "אפס את ההתקדמות",
+    "resetConfirm": "למחוק הכול?",
+    "resetCancel": "לא, השאר",
+    "lessonDone": "הושלם",
+    "lessonPartial": "{{passed}} מתוך {{total}} תרגילים"
   },
   "lesson": {
     "previous": "הקודם",
@@ -65,7 +72,8 @@
       "never": "צריך בדיקת מיצוי: השמה ל-`never` בענף ברירת המחדל",
       "frames": "חייב להשתמש ב-`requestAnimationFrame` — זה הנושא של התרגיל, ולא הדפסה של ארבעה מספרים",
       "write": "חייב לכתוב את הסכום בעזרת `files.write` ולקרוא אותו משם בחזרה"
-    }
+    },
+    "solvedEarlier": "פתרת את התרגיל הזה כבר. הקוד שלך נשמר כאן; לחץ ״בדוק״ כדי לאמת אותו שוב."
   },
   "lessons": {
     "why-types": {

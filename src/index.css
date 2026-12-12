@@ -350,12 +350,28 @@ figcaption code {
   position: relative;
 }
 
+/*
+ * The coloured copy paints ON TOP, and the textarea underneath it.
+ *
+ * This order is the whole point, and the opposite order is a bug I shipped: with the
+ * textarea on top, the selection rectangle it draws is painted over the coloured text behind
+ * it, so double-clicking a word highlighted the word and hid it. Selecting text is not a
+ * rare thing to do in an editor.
+ *
+ * With the text above the textarea, the selection rectangle lands behind the glyphs, which
+ * is where a real editor puts it. The caret is painted by the textarea too, so it is also
+ * behind — but a caret sits in the gap between two characters, so it stays visible, and
+ * trading a hairline of caret for never hiding selected text is the right way round.
+ *
+ * Everything the backdrop draws must therefore be transparent except the text itself: the
+ * background and the border belong to the textarea below, or they would cover it.
+ */
 .editor-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
-  background: var(--bg);
-  border-color: var(--border);
+  background: transparent;
   color: var(--text);
   pointer-events: none;
 }
@@ -364,7 +380,8 @@ figcaption code {
   position: relative;
   display: block;
   width: 100%;
-  background: transparent;
+  background: var(--bg);
+  border-color: var(--border);
   /* Both properties: Safari needs the -webkit one, and ignores `color` for form controls. */
   color: transparent;
   -webkit-text-fill-color: transparent;
@@ -373,9 +390,17 @@ figcaption code {
   resize: vertical;
 }
 
-/* The caret and selection are the only visible part of the textarea itself. */
+/*
+ * The selection is the only thing the textarea draws that is meant to be seen.
+ *
+ * Its text is forced transparent here as well as above, because a browser may paint selected
+ * text in its own colour and ignore the element's — which would make the textarea's hidden
+ * copy visible on top of the coloured one and show every selected word twice.
+ */
 .editor::selection {
-  background: rgba(124, 156, 255, 0.35);
+  background: rgba(124, 156, 255, 0.4);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .editor:focus {
@@ -486,6 +511,59 @@ figcaption code {
 
 .environment > :not(summary) {
   margin: 12px 16px;
+}
+
+/*
+ * Progress marks.
+ *
+ * Deliberately quiet. A finished lesson is marked with a tinted edge and a small word, not a
+ * badge or a bar: the list is something to read and choose from, and turning it into a score
+ * changes what the reader is doing there.
+ */
+.carry-on {
+  margin: 20px 0 8px;
+}
+
+.progress-summary {
+  margin: 0 0 20px;
+}
+
+.link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.link-button.danger {
+  color: var(--fail);
+}
+
+.lesson-card.done {
+  border-inline-start: 3px solid var(--pass);
+}
+
+.lesson-done,
+.lesson-partial {
+  margin-inline-start: 8px;
+  font-weight: 600;
+}
+
+.lesson-done {
+  color: var(--pass);
+}
+
+.lesson-partial {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.note.solved {
+  border-inline-start: 3px solid var(--pass);
+  background: rgba(78, 201, 138, 0.08);
 }
 
 .note {

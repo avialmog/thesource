@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { environmentByName } from '../engine/environments'
+import { useProgress } from '../shared/ProgressContext'
+import { taskKey } from '../shared/progress'
 import { lessonBySlug, lessonNeighbours } from '../lessons/catalog'
 import CodeBlock from '../components/CodeBlock'
 import Playground from '../components/Playground'
@@ -9,6 +12,15 @@ export default function LessonPage() {
   const { t } = useTranslation()
   const { slug = '' } = useParams()
   const lesson = lessonBySlug(slug)
+  const { visitLesson } = useProgress()
+
+  // Recorded in an effect rather than during render, because it writes to storage and to
+  // state outside this component. A slug that is not a lesson is not somewhere to carry on
+  // from, so it is not remembered.
+  const known = lesson !== undefined
+  useEffect(() => {
+    if (known) visitLesson(slug)
+  }, [known, slug, visitLesson])
 
   if (!lesson) {
     return (
@@ -75,7 +87,12 @@ export default function LessonPage() {
                 <h3>
                   {t('lesson.exercise')} {exerciseNumber}
                 </h3>
-                <Playground task={block} lessonSlug={lesson.slug} environmentName={lesson.environment} />
+                <Playground
+                  task={block}
+                  lessonSlug={lesson.slug}
+                  environmentName={lesson.environment}
+                  progressKey={taskKey(lesson.slug, exerciseNumber - 1)}
+                />
               </div>
             )
         }

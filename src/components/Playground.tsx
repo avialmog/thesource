@@ -4,6 +4,8 @@ import { environmentByName } from '../engine/environments'
 import { checkTask, type TaskResult } from '../engine/lessonCheck'
 import type { Block } from '../lessons/types'
 import { useChecker } from '../shared/CheckerContext'
+import { useProgress } from '../shared/ProgressContext'
+import { savedSource } from '../shared/progress'
 import Editor from './Editor'
 import { requirementDetail, requirementLabel, type Translate } from './requirementText'
 
@@ -20,17 +22,25 @@ export default function Playground({
   task,
   lessonSlug,
   environmentName,
+  progressKey,
 }: {
   task: Task
   lessonSlug: string
   /** The lesson's declared world, if it has one. See `engine/environments.ts`. */
   environmentName?: string
+  /** Identifies this exercise in the saved progress. */
+  progressKey: string
 }) {
   const { t } = useTranslation()
   const state = useChecker()
   const environment = environmentByName(environmentName)
+  const { progress, saveSource, markPassed, forgetTask } = useProgress()
 
-  const [source, setSource] = useState(task.starter)
+  // The learner's own work wins over the starter, and is read once at mount rather than in
+  // an effect, so the starter is never shown first and then replaced — which looks exactly
+  // like losing what you wrote.
+  const [source, setSource] = useState(() => savedSource(progress, progressKey) ?? task.starter)
+  const solvedEarlier = progress.tasks[progressKey]?.passed === true
   const [result, setResult] = useState<TaskResult | null>(null)
   const [output, setOutput] = useState<{ logs: string[]; error: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,8 +66,10 @@ export default function Playground({
     if (!ready) return
     setBusy(true)
     try {
-      setResult(await checkTask(state.checker, task.expectations, source, environment))
+      const marked = await checkTask(state.checker, task.expectations, source, environment)
+      setResult(marked)
       setOutput(null)
+      if (marked.passed) markPassed(progressKey)
     } finally {
       setBusy(false)
     }
@@ -79,6 +91,9 @@ export default function Playground({
     setResult(null)
     setOutput(null)
     setShowSolution(false)
+    // Reset has to forget the saved copy too, or the next visit restores the very code the
+    // learner just asked to be rid of.
+    forgetTask(progressKey)
   }
 
   const errors = result?.diagnostics.filter((d) => d.category === 'error') ?? []
@@ -87,12 +102,21 @@ export default function Playground({
     <section className="playground">
       <p className="playground-prompt">{t(prefix + task.prompt)}</p>
 
+      {/*
+        Says the exercise was solved before, and says nothing about the code in the editor
+        now. The requirement list below stays unmarked until the learner presses Check: a tick
+        beside code that has not been checked in this session would be a guess dressed as a
+        verdict, and the whole course rests on not doing that.
+      */}
+      {solvedEarlier && !result && <p className="note solved">{t('playground.solvedEarlier')}</p>}
+
       <Editor
         value={source}
         tokens={tokens}
         label={t('playground.editorLabel')}
         onChange={(next) => {
           setSource(next)
+          saveSource(progressKey, next)
           // Both are cleared because they describe the previous text. Leaving a green tick
           // next to code that has since been edited is the one lie this screen must not tell.
           setResult(null)

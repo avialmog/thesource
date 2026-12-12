@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { applyLanguage, isLanguage, type Language } from './i18n'
 import { CheckerProvider } from './shared/CheckerContext'
+import { ProgressProvider } from './shared/ProgressContext'
 import Home from './pages/Home'
 import LessonPage from './pages/LessonPage'
 
@@ -18,27 +19,29 @@ export default function App() {
 
   return (
     <CheckerProvider>
-      <header className="site-header">
-        <Link className="brand" to="/">
-          <strong>{t('app.title')}</strong>
-          <span className="muted">{t('app.tagline')}</span>
-        </Link>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void i18n.changeLanguage(language === 'he' ? 'en' : 'he')}
-        >
-          {t('app.switchLanguage')}
-        </button>
-      </header>
+      <ProgressProvider>
+        <header className="site-header">
+          <Link className="brand" to="/">
+            <strong>{t('app.title')}</strong>
+            <span className="muted">{t('app.tagline')}</span>
+          </Link>
+          <button
+            type="button"
+            className="button"
+            onClick={() => void i18n.changeLanguage(language === 'he' ? 'en' : 'he')}
+          >
+            {t('app.switchLanguage')}
+          </button>
+        </header>
 
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/lesson/:slug" element={<LessonPage />} />
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </main>
+        <main>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/lesson/:slug" element={<LessonPage />} />
+            <Route path="*" element={<Home />} />
+          </Routes>
+        </main>
+      </ProgressProvider>
     </CheckerProvider>
   )
 }
