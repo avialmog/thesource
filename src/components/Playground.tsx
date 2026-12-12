@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { environmentByName } from '../engine/environments'
 import { checkTask, type TaskResult } from '../engine/lessonCheck'
 import type { Block } from '../lessons/types'
 import { useChecker } from '../shared/CheckerContext'
+import Editor from './Editor'
 import { requirementDetail, requirementLabel, type Translate } from './requirementText'
 
 type Task = Extract<Block, { kind: 'task' }>
@@ -14,9 +16,19 @@ type Task = Extract<Block, { kind: 'task' }>
  * says whether you passed is a guessing game; one that states what has to be true is a
  * specification, and reading it is part of the work.
  */
-export default function Playground({ task, lessonSlug }: { task: Task; lessonSlug: string }) {
+export default function Playground({
+  task,
+  lessonSlug,
+  environmentName,
+}: {
+  task: Task
+  lessonSlug: string
+  /** The lesson's declared world, if it has one. See `engine/environments.ts`. */
+  environmentName?: string
+}) {
   const { t } = useTranslation()
   const state = useChecker()
+  const environment = environmentByName(environmentName)
 
   const [source, setSource] = useState(task.starter)
   const [result, setResult] = useState<TaskResult | null>(null)
@@ -35,11 +47,16 @@ export default function Playground({ task, lessonSlug }: { task: Task; lessonSlu
   // `any` in a project whose own exercises forbid it.
   const translate: Translate = (key, options) => t(key, options ?? {})
 
+  // Re-tokenized only when the text or the compiler changes, not on every render — the
+  // requirement list and the diagnostics below re-render for their own reasons.
+  const tokenize = state.status === 'ready' ? state.tokenize : null
+  const tokens = useMemo(() => (tokenize ? tokenize(source) : null), [tokenize, source])
+
   async function handleCheck() {
     if (!ready) return
     setBusy(true)
     try {
-      setResult(await checkTask(state.checker, task.expectations, source))
+      setResult(await checkTask(state.checker, task.expectations, source, environment))
       setOutput(null)
     } finally {
       setBusy(false)
@@ -50,7 +67,7 @@ export default function Playground({ task, lessonSlug }: { task: Task; lessonSlu
     if (!ready) return
     setBusy(true)
     try {
-      setOutput(await state.checker.run(source))
+      setOutput(await state.checker.run(source, environment))
       setResult(null)
     } finally {
       setBusy(false)
@@ -70,16 +87,14 @@ export default function Playground({ task, lessonSlug }: { task: Task; lessonSlu
     <section className="playground">
       <p className="playground-prompt">{t(prefix + task.prompt)}</p>
 
-      {/* The editor is LTR and monospaced regardless of the surrounding language. */}
-      <textarea
-        className="editor"
-        dir="ltr"
-        spellCheck={false}
-        aria-label={t('playground.editorLabel')}
+      <Editor
         value={source}
-        rows={Math.max(8, source.split('\n').length + 1)}
-        onChange={(e) => {
-          setSource(e.target.value)
+        tokens={tokens}
+        label={t('playground.editorLabel')}
+        onChange={(next) => {
+          setSource(next)
+          // Both are cleared because they describe the previous text. Leaving a green tick
+          // next to code that has since been edited is the one lie this screen must not tell.
           setResult(null)
           setOutput(null)
         }}

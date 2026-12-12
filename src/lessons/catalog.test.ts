@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { environmentByName } from '../engine/environments'
 import { createChecker, type Checker } from '../engine/typeCheck'
 import { checkTask } from '../engine/lessonCheck'
 import { LESSONS, lessonBySlug, lessonNeighbours } from './catalog'
@@ -67,7 +68,9 @@ describe('examples', () => {
     for (const lesson of LESSONS) {
       for (const [index, example] of lessonExamples(lesson).entries()) {
         if (example.expectError !== undefined) continue
-        const errors = checker.check(example.code).filter((d) => d.category === 'error')
+        const errors = checker
+          .check(example.code, environmentByName(lesson.environment))
+          .filter((d) => d.category === 'error')
         expect(errors.map((e) => `TS${e.code}: ${e.message}`), `${lesson.slug} example ${index}`).toEqual([])
       }
     }
@@ -77,7 +80,7 @@ describe('examples', () => {
     for (const lesson of LESSONS) {
       for (const [index, example] of lessonExamples(lesson).entries()) {
         if (example.expectError === undefined) continue
-        const codes = checker.check(example.code).map((d) => d.code)
+        const codes = checker.check(example.code, environmentByName(lesson.environment)).map((d) => d.code)
         expect(codes, `${lesson.slug} example ${index}`).toContain(example.expectError)
       }
     }
@@ -89,7 +92,7 @@ describe('exercises', () => {
     // An exercise that is already solved teaches nothing and reads as a bug.
     for (const lesson of LESSONS) {
       for (const [index, task] of lessonTasks(lesson).entries()) {
-        const result = await checkTask(checker, task.expectations, task.starter)
+        const result = await checkTask(checker, task.expectations, task.starter, environmentByName(lesson.environment))
         expect(result.passed, `${lesson.slug} task ${index} starts already passing`).toBe(false)
       }
     }
@@ -98,7 +101,12 @@ describe('exercises', () => {
   it('accepts its own solution, on every expectation', async () => {
     for (const lesson of LESSONS) {
       for (const [index, task] of lessonTasks(lesson).entries()) {
-        const result = await checkTask(checker, task.expectations, task.solution)
+        const result = await checkTask(
+          checker,
+          task.expectations,
+          task.solution,
+          environmentByName(lesson.environment),
+        )
         const failed = result.results
           .filter((r) => !r.passed)
           .map((r) => `${r.expectation.kind}(${r.detail})`)

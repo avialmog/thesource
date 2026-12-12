@@ -31,6 +31,15 @@ export interface Lesson {
   slug: string
   /** Roughly how long the lesson takes, in minutes. Shown so a reader can plan. */
   minutes: number
+  /**
+   * A key in `engine/environments.ts`, for a lesson whose code talks to something outside
+   * the language — frames, input, files, processes.
+   *
+   * Omitted, and the lesson sees TypeScript and `console`, which is all a lesson about the
+   * type system needs. Named, and the environment's declarations are compiled alongside the
+   * lesson and its implementations are in scope when the lesson runs.
+   */
+  environment?: string
   blocks: Block[]
 }
 

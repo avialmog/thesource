@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import i18next from '../i18n'
 import App from '../App'
+import { ENVIRONMENTS } from '../engine/environments'
 import { LESSONS } from '../lessons/catalog'
 import he from '../locales/he.json'
 import en from '../locales/en.json'
@@ -140,6 +141,35 @@ describe('lesson page', () => {
     expect(last.text()).toContain(he.lesson.previous)
     expect(last.text()).not.toContain(he.lesson.next + ':')
     last.cleanup()
+  })
+
+  it('shows the declarations for a lesson that runs in a declared environment', async () => {
+    // A lesson whose exercise calls `files.write` has to show the learner that `files.write`
+    // exists and what it takes. Without this panel they would be guessing at an API rather
+    // than reading one, which is the opposite of what these lessons are for.
+    const withEnvironment = LESSONS.filter((lesson) => lesson.environment !== undefined)
+    expect(withEnvironment.length).toBeGreaterThan(0)
+
+    for (const lesson of withEnvironment) {
+      const screen = await render(`/lesson/${lesson.slug}`)
+      const panel = screen.container.querySelector('details.environment')
+      expect(panel, lesson.slug).not.toBeNull()
+      expect(screen.text(), lesson.slug).toContain(he.lesson.environment)
+
+      // The real declarations, not a description of them: the panel shows the environment's
+      // own text, so what the learner reads cannot drift from what the lesson compiles
+      // against.
+      const declarations = ENVIRONMENTS[lesson.environment!].declarations.trim()
+      expect(panel!.textContent, lesson.slug).toContain(declarations)
+      screen.cleanup()
+    }
+  }, 60_000)
+
+  it('shows no environment panel for a lesson that does not use one', async () => {
+    const plain = LESSONS.find((lesson) => lesson.environment === undefined)!
+    const screen = await render(`/lesson/${plain.slug}`)
+    expect(screen.container.querySelector('details.environment')).toBeNull()
+    screen.cleanup()
   })
 
   it('shows a not-found notice for a slug that does not exist', async () => {

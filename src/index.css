@@ -321,23 +321,93 @@ figcaption code {
   font-weight: 600;
 }
 
-.editor {
-  width: 100%;
+/*
+ * The editor and its coloured backdrop.
+ *
+ * Every property that affects where a character lands is declared once, on both layers
+ * together, because the whole mechanism depends on them being identical: font, size,
+ * line-height, padding, border width, tab size, and the absence of wrapping. Changing one of
+ * these on only one layer slides the colours off the text, and it is most visible exactly
+ * where it matters least to the person who made the change — far down a long line.
+ */
+.editor,
+.editor-backdrop {
+  margin: 0;
   padding: 14px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
   font-family: var(--code-font);
   font-size: 14.5px;
   line-height: 1.6;
-  resize: vertical;
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
   text-align: left;
+}
+
+.editor-stack {
+  position: relative;
+}
+
+.editor-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.editor {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  /* Both properties: Safari needs the -webkit one, and ignores `color` for form controls. */
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--text);
+  overflow: auto;
+  resize: vertical;
+}
+
+/* The caret and selection are the only visible part of the textarea itself. */
+.editor::selection {
+  background: rgba(124, 156, 255, 0.35);
 }
 
 .editor:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.tok-keyword {
+  color: #c792ea;
+}
+
+/* Type keywords read as a different kind of word from control-flow ones, because in this
+   course they are: one says what a thing is, the other says what happens. */
+.tok-type {
+  color: #7fd3c1;
+}
+
+.tok-string {
+  color: #c3e88d;
+}
+
+.tok-number {
+  color: #f7a15f;
+}
+
+.tok-comment {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.tok-punctuation {
+  color: #8d9bbd;
 }
 
 .requirements {

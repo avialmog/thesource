@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Token } from '../engine/highlight'
 import type { Checker } from '../engine/typeCheck'
 
 /**
@@ -12,7 +13,12 @@ import type { Checker } from '../engine/typeCheck'
 
 export type CheckerState =
   | { status: 'loading' }
-  | { status: 'ready'; checker: Checker }
+  /**
+   * `tokenize` arrives with the checker because it is the same compiler: highlighting uses
+   * TypeScript's scanner, so it cannot be available any earlier, and there is nothing to
+   * gain from loading it separately.
+   */
+  | { status: 'ready'; checker: Checker; tokenize: (source: string) => Token[] }
   | { status: 'failed'; message: string }
 
 const CheckerContext = createContext<CheckerState>({ status: 'loading' })
@@ -25,9 +31,12 @@ export function CheckerProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       try {
-        const { createChecker } = await import('../engine/typeCheck')
+        const [{ createChecker }, { tokenize }] = await Promise.all([
+          import('../engine/typeCheck'),
+          import('../engine/highlight'),
+        ])
         const checker = await createChecker()
-        if (!cancelled) setState({ status: 'ready', checker })
+        if (!cancelled) setState({ status: 'ready', checker, tokenize })
       } catch (err) {
         if (!cancelled) setState({ status: 'failed', message: err instanceof Error ? err.message : String(err) })
       }

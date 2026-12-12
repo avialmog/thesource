@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { environmentByName } from '../engine/environments'
 import { useChecker } from '../shared/CheckerContext'
+import Highlighted from './Highlighted'
 
 /**
  * A read-only example.
@@ -9,20 +11,31 @@ import { useChecker } from '../shared/CheckerContext'
  * word-for-word the one their own editor would give them, including when a TypeScript
  * upgrade changes the wording.
  */
-export default function CodeBlock({ code, expectError }: { code: string; expectError?: number }) {
+export default function CodeBlock({
+  code,
+  expectError,
+  environmentName,
+}: {
+  code: string
+  expectError?: number
+  /** The lesson's declared world, so an example that uses it is checked against it. */
+  environmentName?: string
+}) {
   const { t } = useTranslation()
   const state = useChecker()
 
   const diagnostic =
     expectError !== undefined && state.status === 'ready'
-      ? state.checker.check(code).find((d) => d.code === expectError)
+      ? state.checker.check(code, environmentByName(environmentName)).find((d) => d.code === expectError)
       : undefined
 
   return (
     <div className="codeblock">
       {/* Code reads left to right whatever the prose around it does. */}
       <pre className="code" dir="ltr">
-        <code>{code}</code>
+        <code>
+          <Highlighted text={code} tokens={state.status === 'ready' ? state.tokenize(code) : null} />
+        </code>
       </pre>
 
       {expectError !== undefined && (

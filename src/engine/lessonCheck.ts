@@ -1,3 +1,4 @@
+import type { LessonEnvironment } from './environments'
 import type { Checker, Diagnostic } from './typeCheck'
 
 /**
@@ -88,6 +89,7 @@ async function evaluate(
   expectation: Expectation,
   source: string,
   diagnostics: Diagnostic[],
+  environment: LessonEnvironment | undefined,
 ): Promise<ExpectationResult> {
   const pass = { expectation, passed: true, detail: '' }
   const errors = errorsOnly(diagnostics)
@@ -117,7 +119,7 @@ async function evaluate(
       // Running code that does not compile is allowed, but reporting on its output is not
       // useful: the learner needs to fix the errors before the output means anything.
       if (errors.length > 0) return { expectation, passed: false, detail: 'errors' }
-      const result = await checker.run(source)
+      const result = await checker.run(source, environment)
       if (result.error) return { expectation, passed: false, detail: result.error }
       const actual = result.logs.join('\n')
       const wanted = expectation.values.join('\n')
@@ -126,7 +128,10 @@ async function evaluate(
 
     case 'typeOf': {
       if (errors.length > 0) return { expectation, passed: false, detail: 'errors' }
-      const probed = checker.check(source + typeAssertionHarness(expectation.expression, expectation.equals))
+      const probed = checker.check(
+        source + typeAssertionHarness(expectation.expression, expectation.equals),
+        environment,
+      )
       // Any error introduced by the harness means the two types are not identical. The
       // learner's own code already came back clean, so nothing else can be failing here.
       return errorsOnly(probed).length === 0 ? pass : { expectation, passed: false, detail: expectation.equals }
@@ -135,12 +140,17 @@ async function evaluate(
 }
 
 /** Marks an attempt: the compiler's view of it, and each expectation in order. */
-export async function checkTask(checker: Checker, expectations: Expectation[], source: string): Promise<TaskResult> {
-  const diagnostics = checker.check(source)
+export async function checkTask(
+  checker: Checker,
+  expectations: Expectation[],
+  source: string,
+  environment?: LessonEnvironment,
+): Promise<TaskResult> {
+  const diagnostics = checker.check(source, environment)
   const results: ExpectationResult[] = []
 
   for (const expectation of expectations) {
-    results.push(await evaluate(checker, expectation, source, diagnostics))
+    results.push(await evaluate(checker, expectation, source, diagnostics, environment))
   }
 
   return { passed: results.every((r) => r.passed), diagnostics, results }

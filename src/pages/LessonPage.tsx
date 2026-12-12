@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { environmentByName } from '../engine/environments'
 import { lessonBySlug, lessonNeighbours } from '../lessons/catalog'
 import CodeBlock from '../components/CodeBlock'
 import Playground from '../components/Playground'
@@ -22,6 +23,7 @@ export default function LessonPage() {
 
   const { previous, next } = lessonNeighbours(lesson.slug)
   const prefix = `lessons.${lesson.slug}.`
+  const environment = environmentByName(lesson.environment)
   let exerciseNumber = 0
 
   return (
@@ -31,6 +33,20 @@ export default function LessonPage() {
         <p className="lede">{t(prefix + 'summary')}</p>
         <p className="muted">{t('lesson.minutes', { count: lesson.minutes })}</p>
       </header>
+
+      {/*
+        A lesson with an environment has to show it. Its exercises call functions that exist
+        nowhere else, and a learner who cannot see the declarations is guessing at an API
+        rather than reading one — which is the opposite of the point. Closed by default,
+        because it is reference material and the lesson explains what matters in prose.
+      */}
+      {environment && (
+        <details className="environment">
+          <summary>{t('lesson.environment')}</summary>
+          <p className="muted">{t('lesson.environmentNote')}</p>
+          <CodeBlock code={environment.declarations.trim()} />
+        </details>
+      )}
 
       {lesson.blocks.map((block, index) => {
         switch (block.kind) {
@@ -43,7 +59,11 @@ export default function LessonPage() {
           case 'example':
             return (
               <figure key={index}>
-                <CodeBlock code={block.code} expectError={block.expectError} />
+                <CodeBlock
+                  code={block.code}
+                  expectError={block.expectError}
+                  environmentName={lesson.environment}
+                />
                 {block.caption && <figcaption>{t(prefix + block.caption)}</figcaption>}
               </figure>
             )
@@ -55,7 +75,7 @@ export default function LessonPage() {
                 <h3>
                   {t('lesson.exercise')} {exerciseNumber}
                 </h3>
-                <Playground task={block} lessonSlug={lesson.slug} />
+                <Playground task={block} lessonSlug={lesson.slug} environmentName={lesson.environment} />
               </div>
             )
         }
