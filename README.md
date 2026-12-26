@@ -1,3 +1,5 @@
+<img src="public/icon.svg" width="96" height="96" alt="">
+
 # המקור (The Source)
 
 קורס TypeScript אינטראקטיבי למי שכבר כותב JavaScript. ארבעה־עשר שיעורים, דו-לשוני (עברית ואנגלית), והקומפיילר האמיתי של TypeScript רץ בדפדפן ובודק כל תרגיל.
